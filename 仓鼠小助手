@@ -1,0 +1,105 @@
+// ==UserScript==
+// @name         仓鼠小助手
+// @version      1.0.0
+// @author       佚名
+// @description  这是一个仓鼠助手
+// @license      MIT
+// @icon         https://www.javbus.com/favicon.ico
+// @include      /^https:\/\/(\w*\.)?JavBus(\d)*\.com.*$/
+// @match        *://*.javbus.com/*
+// @connect      jable.tv
+// @connect      missav.com
+// @connect      javhhh.com
+// @connect      netflav.com
+// @connect      avgle.com
+// @connect      bestjavporn.com
+// @connect      jav.guru
+// @connect      javmost.cx
+// @connect      hpjav.tv
+// @connect      av01.tv
+// @connect      javbus.com
+// @connect      javmenu.com
+// @connect      javfc2.net
+// @connect      paipancon.com
+// @connect      ggjav.com
+// @grant        GM_addStyle
+// @grant        GM_xmlhttpRequest
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    // 创建一个按钮元素
+    let button = document.createElement('button');
+    button.innerHTML = '仓';
+    button.style.position = 'fixed';
+    button.style.bottom = '1px';
+    button.style.left = '1px';
+    button.style.zIndex = '1000';
+
+    // 添加按钮点击事件
+    button.addEventListener('click', function() {
+        btnClick();
+    });
+
+    // 将按钮添加到页面中
+    document.body.appendChild(button);
+    // Your code here...
+
+    async function btnClick() {
+        const nfoFilesSet = new Set();
+        const dirHandle = await window.showDirectoryPicker();
+        if (!dirHandle) {
+            alert("获取本地信息失败");
+            return;
+        }
+        async function* getFiles(dirHandle) {
+            for await (const entry of dirHandle.values()) {
+                try{
+                    if (entry.kind === 'file' && entry.name.endsWith('.nfo')) {
+                        yield entry;
+                    } else if (entry.kind === 'directory') {
+                        yield* getFiles(await dirHandle.getDirectoryHandle(entry.name));
+                    }
+                }catch(e){
+                    debugger;
+                }
+            }
+        }
+        for await (const fileHandle of getFiles(dirHandle)) {
+            const file = await fileHandle.getFile();
+            const filename = file.name.substring(0, file.name.length - '.nfo'.length);
+            nfoFilesSet.add(filename);
+        }
+        const str = JSON.stringify(Array.from(nfoFilesSet));
+        localStorage.setItem("nfoFiles", str);
+        console.log("设置成功");
+        start();
+    }
+
+    async function start() {
+        const nfoFilesStr = localStorage.getItem('nfoFiles');
+        if (!nfoFilesStr) {
+            return;
+        }
+        const nfoFiles = JSON.parse(nfoFilesStr);
+
+        $('#waterfall .movie-box').each((index, ele) => {
+            var movieBox = $(ele);
+            const url = movieBox.attr('href');
+            const code = url.substring(url.lastIndexOf('/') + 1);
+            if (nfoFiles.indexOf(code) != -1) {
+                movieBox.css('background-color', 'red');
+            }
+        })
+
+        const url = location.href;
+        const code =  url.substring(url.lastIndexOf('/') + 1);
+        if (nfoFiles.indexOf(code) != -1) {
+            $('div.row.movie').css('background-color','gold')
+        }
+    }
+    start();
+
+
+})();
